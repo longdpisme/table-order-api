@@ -104,4 +104,17 @@ To change an existing feature, edit its spec in the same phases; do not add a fi
 
 ## Commands
 
-[The first PR with code adds `.github/workflows/ci.yml` with lint, type check, tests and build, and lists the commands here: install, run, lint, type check, test, build. From then on, run every check before you push.]
+Node 24, as in [.nvmrc](.nvmrc).
+
+```sh
+npm ci                  # install
+cp .env.example .env    # then fill in the PINs and TOKEN_SECRET
+npm run dev             # run on http://localhost:3000, restarts on change
+npm run lint            # npm run format fixes what it can
+npm run typecheck
+npm test
+npm run build
+npm start               # run the build
+```
+
+Run lint, type check, test and build before you push.

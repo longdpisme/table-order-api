@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+services:
+  - type: web
+    name: table-order-api
+    runtime: docker
+    # without this line Render picks a paid plan
+    plan: free
+    region: singapore
+    branch: main
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: TOKEN_SECRET
+        generateValue: true
+      # Cloudflare, in front of Render, sets this and rejects forged values
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      # Render asks for these once, when the service is created
+      - key: ADMIN_PIN
+        sync: false
+      - key: STAFF_PIN
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_AUTH_TOKEN
+        sync: false

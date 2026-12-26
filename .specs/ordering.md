@@ -26,31 +26,31 @@
 
 #### Menu and tables
 
-- [ ] Khi gọi API quản lý mà thiếu PIN hoặc PIN sai, thì bị từ chối và dữ liệu không đổi.
-- [ ] Khi dùng PIN nhân viên để sửa menu hoặc bàn, thì bị từ chối. Đánh dấu món hết hoặc còn thì được.
-- [ ] Khi nhập sai PIN 5 lần liên tiếp từ một địa chỉ, thì địa chỉ đó bị khóa nhập PIN 1 phút.
-- [ ] Khi admin tạo lại mã QR của bàn, thì link cũ báo không hợp lệ và link mới mở đúng bàn.
-- [ ] Khi admin xóa bàn đang có khách, thì bị từ chối.
+- [x] Khi gọi API quản lý mà thiếu PIN hoặc PIN sai, thì bị từ chối và dữ liệu không đổi.
+- [x] Khi dùng PIN nhân viên để sửa menu hoặc bàn, thì bị từ chối. Đánh dấu món hết hoặc còn thì được.
+- [x] Khi nhập sai PIN 5 lần liên tiếp từ một địa chỉ, thì địa chỉ đó bị khóa nhập PIN 1 phút.
+- [x] Khi admin tạo lại mã QR của bàn, thì link cũ báo không hợp lệ và link mới mở đúng bàn.
+- [x] Khi admin xóa bàn đang có khách, thì bị từ chối.
 
 #### Ordering
 
-- [ ] Khi hai điện thoại cùng mở mã của một bàn, thì món thêm từ máy này có trong giỏ của máy kia.
-- [ ] Khi số lượng ngoài khoảng 1 đến 20, hoặc ghi chú quá 200 ký tự, thì bị từ chối.
-- [ ] Khi gửi giỏ trống, thì bị từ chối.
-- [ ] Khi gửi giỏ có món đã hết, thì không tạo lượt gọi, và báo tên món đã hết.
-- [ ] Khi hai người bấm gửi cùng lúc, thì chỉ có một lượt gọi được tạo.
-- [ ] Khi giỏ được gửi, thì giỏ trống lại và giá của từng món được giữ theo lúc gửi, dù sau đó menu đổi giá.
-- [ ] Khi bàn chưa có lượt nào được nhận, thì lượt mới ở trạng thái chờ nhân viên nhận.
-- [ ] Khi bàn đã có một lượt được nhận, thì lượt mới được nhận ngay.
-- [ ] Khi nhân viên từ chối lượt đầu, thì lượt đó không tính tiền và lượt kế tiếp vẫn phải chờ nhận.
+- [x] Khi hai điện thoại cùng mở mã của một bàn, thì món thêm từ máy này có trong giỏ của máy kia.
+- [x] Khi số lượng ngoài khoảng 1 đến 20, hoặc ghi chú quá 200 ký tự, thì bị từ chối.
+- [x] Khi gửi giỏ trống, thì bị từ chối.
+- [x] Khi gửi giỏ có món đã hết, thì không tạo lượt gọi, và báo tên món đã hết.
+- [x] Khi hai người bấm gửi cùng lúc, thì chỉ có một lượt gọi được tạo.
+- [x] Khi giỏ được gửi, thì giỏ trống lại và giá của từng món được giữ theo lúc gửi, dù sau đó menu đổi giá.
+- [x] Khi bàn chưa có lượt nào được nhận, thì lượt mới ở trạng thái chờ nhân viên nhận.
+- [x] Khi bàn đã có một lượt được nhận, thì lượt mới được nhận ngay.
+- [x] Khi nhân viên từ chối lượt đầu, thì lượt đó không tính tiền và lượt kế tiếp vẫn phải chờ nhận.
 
 #### Serving
 
-- [ ] Khi nhân viên đổi trạng thái món, thì chỉ đi theo thứ tự chờ, đang làm, đã ra.
-- [ ] Khi nhân viên hủy món đang chờ, thì món đó không còn trong tổng tiền. Món đang làm hoặc đã ra thì không hủy được.
-- [ ] Khi giỏ, lượt gọi hoặc trạng thái của bàn đổi, thì các máy đang xem bàn đó nhận được trong 3 giây.
-- [ ] Khi nhân viên đóng bàn, thì khách quét lại mã thấy bàn trống, và lượt gọi đầu tiên lại phải chờ nhận.
-- [ ] Khi đóng bàn còn món chưa ra, thì bị từ chối, trừ khi nhân viên xác nhận vẫn đóng.
+- [x] Khi nhân viên đổi trạng thái món, thì chỉ đi theo thứ tự chờ, đang làm, đã ra.
+- [x] Khi nhân viên hủy món đang chờ, thì món đó không còn trong tổng tiền. Món đang làm hoặc đã ra thì không hủy được.
+- [x] Khi giỏ, lượt gọi hoặc trạng thái của bàn đổi, thì các máy đang xem bàn đó nhận được trong 3 giây.
+- [x] Khi nhân viên đóng bàn, thì khách quét lại mã thấy bàn trống, và lượt gọi đầu tiên lại phải chờ nhận.
+- [x] Khi đóng bàn còn món chưa ra, thì bị từ chối, trừ khi nhân viên xác nhận vẫn đóng.
 
 ## Design
 
@@ -106,6 +106,8 @@ erDiagram
 - Quét mã chưa mở `visit`. Thêm món đầu tiên vào giỏ mới mở. Bàn "đang có khách" là bàn có `visit` đang mở.
 - `round_item` chép tên và giá lúc gửi, nên menu đổi sau đó không ảnh hưởng.
 - Xóa bàn và món chỉ đánh dấu `deleted_at`, để order cũ còn đọc được. Danh mục còn món thì không xóa được.
+- Thêm món đã có trong giỏ với cùng ghi chú thì cộng dồn số lượng, tối đa vẫn là 20.
+- Ảnh không món nào dùng bị xóa sau một ngày, khi có người tải ảnh mới.
 - Tổng tiền tạm tính không lưu. Nó là tổng `price * quantity` của món chưa hủy trong các lượt đã nhận.
 
 #### States
@@ -154,6 +156,7 @@ Mỗi lần đổi ghi kèm điều kiện trạng thái cũ. Hai nhân viên b�
 | Nhân viên | `POST /staff/tables/:id/close` | Đóng bàn. `force: true` khi còn món chưa ra |
 | Nhân viên | `GET /staff/menu`, `PUT /staff/dishes/:id/sold-out` | Xem menu, đánh dấu hết hoặc còn |
 | Admin | `POST`, `PATCH`, `DELETE` ở `/admin/categories`, `/admin/dishes`, `/admin/tables` | Quản lý menu và bàn |
+| Admin | `GET /admin/tables` | Các bàn kèm token để vẽ mã QR |
 | Admin | `POST /admin/images` | Tải ảnh, JPEG, PNG hoặc WebP, tối đa 500 KB |
 | Admin | `POST /admin/tables/:id/token` | Tạo lại mã QR |
 | Tất cả | `GET /live` | WebSocket |
@@ -184,6 +187,7 @@ Mỗi lần giỏ đổi thì `cart_version` tăng 1. Nhờ vậy khách chỉ g
 - Server gửi ngay toàn bộ trạng thái, rồi gửi lại toàn bộ sau mỗi thay đổi. Máy khách mất mạng chỉ cần nối lại, không phải ghép tin bị sót.
 - Khách nhận dữ liệu của bàn mình. Nhân viên nhận mọi bàn.
 - Token bị thay hoặc hết hạn thì server đóng kết nối với mã riêng.
+- Máy khách im lặng quá 75 giây thì server bỏ kết nối.
 
 #### Errors
 
@@ -197,6 +201,7 @@ Lỗi có dạng `{ "error": { "code": "...", ... } }`. Web chọn câu hiển t
 | 404 | `not_found` |
 | 409 | `cart_empty`, `cart_changed`, `sold_out` kèm tên món, `wrong_status`, `table_in_use`, `category_in_use`, `unserved_items` |
 | 429 | `pin_locked` kèm số giây còn lại |
+| 500 | `internal` |
 
 Món bị xóa khỏi menu khi đang nằm trong giỏ được báo như món đã hết.
 

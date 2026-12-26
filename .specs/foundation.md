@@ -26,8 +26,8 @@ Repo này là server và API, giữ dữ liệu và mọi luật nghiệp vụ. 
 
 ### Acceptance criteria
 
-- [ ] Clone mới chạy được bằng các lệnh ghi trong [AGENTS.md](../AGENTS.md).
-- [ ] GitHub chạy lint, type check, test và build trên mọi PR.
+- [x] Clone mới chạy được bằng các lệnh ghi trong [AGENTS.md](../AGENTS.md).
+- [x] GitHub chạy lint, type check, test và build trên mọi PR.
 
 ### Open questions
 
@@ -57,14 +57,16 @@ flowchart LR
 - Lệnh đi qua HTTP. WebSocket chỉ để server báo thay đổi.
 - Logic nằm trong hàm thuần: nhận trạng thái và lệnh, trả về thay đổi hoặc lỗi. Phần đọc ghi database và HTTP bọc bên ngoài.
 
-Biến môi trường, server không chạy nếu thiếu hoặc sai:
+Biến môi trường, server không chạy nếu một biến bắt buộc thiếu hoặc sai:
 
 | Tên | Nội dung |
 | --- | --- |
 | `ADMIN_PIN`, `STAFF_PIN` | Từ 6 đến 12 chữ số, hai PIN phải khác nhau |
 | `TOKEN_SECRET` | Khóa ký, từ 32 ký tự |
 | `WEB_ORIGIN` | Địa chỉ của web, để cho phép CORS và WebSocket |
-| `DATABASE_URL`, `DATABASE_AUTH_TOKEN` | Turso. Không đặt thì dùng file SQLite trên máy |
+| `DATABASE_URL`, `DATABASE_AUTH_TOKEN` | Không bắt buộc. Turso. Không đặt thì dùng file SQLite trên máy |
+| `CLIENT_IP_HEADER` | Không bắt buộc. Tên header mà proxy ghi địa chỉ IP thật của khách, để khóa PIN đúng máy |
+| `HOST`, `PORT` | Không bắt buộc. Mặc định `127.0.0.1` và `3000` |
 
 ### Decisions
 
