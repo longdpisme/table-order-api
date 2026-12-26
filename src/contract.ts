@@ -121,7 +121,9 @@ export type ClientMessage =
 	{ kind: "hello"; as: "guest" | "staff"; token: string } | { kind: "ping" };
 
 export type ServerMessage =
-	{ kind: "guest"; state: GuestState } | { kind: "staff"; state: StaffState };
+	| { kind: "guest"; state: GuestState }
+	| { kind: "staff"; state: StaffState }
+	| { kind: "pong" };
 
 export const closeCodes = {
 	/** wrong, replaced or expired token: do not reconnect with it */
