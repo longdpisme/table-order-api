@@ -116,7 +116,7 @@ export type ApiError =
 
 export type ErrorResponse = { error: ApiError };
 
-/** First message is always a hello. Ping every 30s after that. */
+/** First message is always a hello. Ping every 30s after that, and expect a pong. */
 export type ClientMessage =
 	{ kind: "hello"; as: "guest" | "staff"; token: string } | { kind: "ping" };
 

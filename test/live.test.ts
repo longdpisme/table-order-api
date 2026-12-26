@@ -124,15 +124,15 @@ test("a silent phone is dropped, a pinging one stays", async () => {
 	const alive = await watch(server, "guest", table);
 	server.clock.now += 60_000;
 	await alive.say({ kind: "ping" });
-	await alive.say({ kind: "ping" });
-	// a reply to an HTTP call after the pings: both sockets were read by then
-	await order(beef);
-	await vi.waitFor(() => expect(alive.messages).toHaveLength(2), within3s);
+	await vi.waitFor(() => expect(alive.messages.at(-1)).toEqual({ kind: "pong" }), within3s);
 	server.clock.now += 20_000;
 	server.live.sweep();
 	await silent.closed;
 	await order(beef);
-	await vi.waitFor(() => expect(alive.messages).toHaveLength(3), within3s);
+	await vi.waitFor(
+		() => expect(alive.messages.at(-1)).toMatchObject({ kind: "guest" }),
+		within3s,
+	);
 });
 
 test("nonsense closes the socket", async () => {

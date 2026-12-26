@@ -187,6 +187,7 @@ Mỗi lần giỏ đổi thì `cart_version` tăng 1. Nhờ vậy khách chỉ g
 - Server gửi ngay toàn bộ trạng thái, rồi gửi lại toàn bộ sau mỗi thay đổi. Máy khách mất mạng chỉ cần nối lại, không phải ghép tin bị sót.
 - Khách nhận dữ liệu của bàn mình. Nhân viên nhận mọi bàn.
 - Token bị thay hoặc hết hạn thì server đóng kết nối với mã riêng.
+- Server trả lời mỗi lần ping. Máy khách không nhận được thì tự nối lại, để màn hình nhân viên không đứng im mà không ai biết.
 - Máy khách im lặng quá 75 giây thì server bỏ kết nối.
 
 #### Errors

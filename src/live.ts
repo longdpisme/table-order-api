@@ -82,6 +82,7 @@ export class Live {
 		}
 		connection.lastSeen = this.#options.now();
 		if (message.kind === "hello") this.#hello(connection, message);
+		else send([connection], { kind: "pong" });
 	}
 
 	#hello(connection: Connection, message: Hello): void {
