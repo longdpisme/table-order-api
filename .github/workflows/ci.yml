@@ -1,0 +1,37 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: docker build -t table-order-api .
+      - name: Start the image
+        run: |
+          docker run -d --name api -p 3000:3000 -e ADMIN_PIN=111111 -e STAFF_PIN=222222 \
+            -e TOKEN_SECRET="$(openssl rand -hex 32)" -e WEB_ORIGIN=http://localhost:5173 table-order-api
+          curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors http://localhost:3000/health
+          docker stop api
+          test "$(docker inspect -f '{{.State.ExitCode}}' api)" = 0
