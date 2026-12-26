@@ -1,0 +1,158 @@
+# Design
+
+## Approach
+
+### Data
+
+```mermaid
+erDiagram
+  category ||--o{ dish : has
+  image |o--o| dish : shows
+  dining_table ||--o{ visit : hosts
+  visit ||--o{ cart_item : holds
+  visit ||--o{ round : has
+  round ||--|{ round_item : has
+  dish ||--o{ cart_item : in
+  dish ||--o{ round_item : from
+  dining_table {
+    text name
+    text token
+    int deleted_at
+  }
+  dish {
+    text name
+    int price
+    text description
+    bool sold_out
+    int deleted_at
+  }
+  visit {
+    int opened_at
+    int closed_at
+    int cart_version
+  }
+  cart_item {
+    int quantity
+    text note
+  }
+  round {
+    int number
+    text status
+  }
+  round_item {
+    text name
+    int price
+    int quantity
+    text note
+    text status
+  }
+```
+
+- `visit` là một lượt khách ngồi bàn. Mỗi bàn có tối đa một `visit` đang mở, database chặn bằng unique index.
+- Quét mã chưa mở `visit`. Thêm món đầu tiên vào giỏ mới mở. Bàn "đang có khách" là bàn có `visit` đang mở.
+- `round_item` chép tên và giá lúc gửi, nên menu đổi sau đó không ảnh hưởng.
+- Xóa bàn và món chỉ đánh dấu `deleted_at`, để order cũ còn đọc được. Danh mục còn món thì không xóa được.
+- Tổng tiền tạm tính không lưu. Nó là tổng `price * quantity` của món chưa hủy trong các lượt đã nhận.
+
+### States
+
+Lượt gọi:
+
+```mermaid
+stateDiagram-v2
+  [*] --> waiting: gửi, chưa có lượt nào được nhận
+  [*] --> accepted: gửi, đã có lượt được nhận
+  waiting --> accepted: nhân viên nhận
+  waiting --> rejected: nhân viên từ chối
+```
+
+Món trong lượt gọi, chỉ đổi được khi lượt đã `accepted`:
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending
+  pending --> cooking
+  cooking --> served
+  pending --> cancelled
+```
+
+Mỗi lần đổi ghi kèm điều kiện trạng thái cũ. Hai nhân viên bấm cùng lúc thì người sau nhận lỗi `wrong_status`.
+
+### Access
+
+- Mã QR chứa `<WEB_ORIGIN>/t#<token>`. Token bàn là 128 bit ngẫu nhiên. Tạo lại mã là thay token.
+- Nhập đúng PIN thì nhận token ký, có vai trò `staff` hoặc `admin`, hạn 12 giờ. Khóa ký ghép từ `TOKEN_SECRET` và PIN, nên đổi PIN thì token cũ hết hiệu lực.
+- Mọi token đi trong header `Authorization`, không nằm trong URL và không ghi vào log.
+- Sai PIN 5 lần liên tiếp thì địa chỉ IP bị khóa nhập PIN 1 phút. Các máy chung wifi của quán có chung một IP, nên bị khóa cùng nhau. Token đã cấp vẫn dùng được.
+
+### Endpoints
+
+| Ai | Endpoint | Việc |
+| --- | --- | --- |
+| Tất cả | `POST /login` | Đổi PIN lấy token |
+| Tất cả | `GET /images/:id` | Ảnh món |
+| Khách | `GET /table` | Tên bàn, menu, giỏ, các lượt gọi, tổng tiền |
+| Khách | `POST /table/cart`, `PATCH` và `DELETE /table/cart/:id` | Thêm, sửa, xóa món trong giỏ |
+| Khách | `POST /table/rounds` | Gửi giỏ, kèm `cartVersion` |
+| Nhân viên | `GET /staff/tables` | Mọi bàn, lượt gọi và tổng tiền |
+| Nhân viên | `POST /staff/rounds/:id/accept`, `POST /staff/rounds/:id/reject` | Nhận hoặc từ chối lượt |
+| Nhân viên | `POST /staff/items/:id/status` | Đổi trạng thái hoặc hủy món |
+| Nhân viên | `POST /staff/tables/:id/close` | Đóng bàn. `force: true` khi còn món chưa ra |
+| Nhân viên | `GET /staff/menu`, `PUT /staff/dishes/:id/sold-out` | Xem menu, đánh dấu hết hoặc còn |
+| Admin | `POST`, `PATCH`, `DELETE` ở `/admin/categories`, `/admin/dishes`, `/admin/tables` | Quản lý menu và bàn |
+| Admin | `POST /admin/images` | Tải ảnh, JPEG, PNG hoặc WebP, tối đa 500 KB |
+| Admin | `POST /admin/tables/:id/token` | Tạo lại mã QR |
+| Tất cả | `GET /live` | WebSocket |
+
+Admin gọi được mọi endpoint của nhân viên. Khi đóng, bàn được tính là còn món chưa ra khi có lượt `waiting`, hoặc món `pending` hay `cooking`. Đóng bằng `force` thì các lượt và món đó giữ nguyên trạng thái trong order cũ.
+
+### Sending the cart
+
+```mermaid
+sequenceDiagram
+  participant A as Khách A
+  participant S as API
+  participant B as Khách B
+  A->>S: gửi giỏ, cartVersion 7
+  B->>S: gửi giỏ, cartVersion 7
+  Note over S: một transaction: so version, kiểm món hết,<br/>tạo lượt, xóa giỏ, tăng version
+  S-->>A: đã tạo lượt
+  S-->>B: lỗi cart_changed
+  S-->>A: WebSocket: giỏ trống, lượt mới
+  S-->>B: WebSocket: giỏ trống, lượt mới
+```
+
+Mỗi lần giỏ đổi thì `cart_version` tăng 1. Nhờ vậy khách chỉ gửi đúng giỏ đang thấy, và bấm lại sau khi mất mạng không tạo lượt thứ hai.
+
+### Live updates
+
+- Tin đầu tiên máy khách gửi là token. Sau 5 giây chưa có token hợp lệ thì server đóng kết nối.
+- Server gửi ngay toàn bộ trạng thái, rồi gửi lại toàn bộ sau mỗi thay đổi. Máy khách mất mạng chỉ cần nối lại, không phải ghép tin bị sót.
+- Khách nhận dữ liệu của bàn mình. Nhân viên nhận mọi bàn.
+- Token bị thay hoặc hết hạn thì server đóng kết nối với mã riêng.
+
+### Errors
+
+Lỗi có dạng `{ "error": { "code": "...", ... } }`. Web chọn câu hiển thị theo `code`.
+
+| HTTP | `code` |
+| --- | --- |
+| 400 | `invalid_input` |
+| 401 | `wrong_pin`, `invalid_token` |
+| 403 | `forbidden` |
+| 404 | `not_found` |
+| 409 | `cart_empty`, `cart_changed`, `sold_out` kèm tên món, `wrong_status`, `table_in_use`, `category_in_use`, `unserved_items` |
+| 429 | `pin_locked` kèm số giây còn lại |
+
+Món bị xóa khỏi menu khi đang nằm trong giỏ được báo như món đã hết.
+
+### Tests
+
+Test gọi API qua HTTP và WebSocket thật, với file SQLite tạm và đồng hồ giả. Mỗi tiêu chí trong [ordering/requirements.md](requirements.md) có ít nhất một test.
+
+## Decisions
+
+- **Ảnh món lưu trong database.** Why: gói miễn phí của Render không giữ file trên ổ đĩa, và một quán chỉ có vài trăm ảnh nhỏ. Rejected: dịch vụ lưu file như S3 hoặc R2, vì thêm một tài khoản phải quản lý.
+- **Gửi lại toàn bộ trạng thái sau mỗi thay đổi.** Why: không có lỗi lệch dữ liệu giữa các máy, mà dữ liệu của một quán nhỏ. Rejected: chỉ gửi phần thay đổi, vì phải xử lý tin sót và tin sai thứ tự.
+- **Token ký, không lưu phiên đăng nhập.** Why: không cần bảng phiên, và nhân viên không phải nhập lại PIN khi server khởi động lại. Đổi lại, muốn thu hồi quyền của một máy thì phải đổi PIN. Rejected: lưu phiên trong database, vì chưa cần thu hồi từng máy.
+- **Không chặn được người đã có mã QR đặt món khi bàn đang phục vụ.** Why: các lượt sau vào thẳng theo yêu cầu. Nhân viên hủy món đang chờ, và admin tạo lại mã nếu bị phá. Rejected: kiểm tra vị trí hoặc wifi của khách, vì khách phải cấp quyền hoặc đổi mạng.

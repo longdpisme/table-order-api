@@ -29,5 +29,5 @@ Repo này là server và API, giữ dữ liệu và mọi luật nghiệp vụ. 
 
 ## Open questions
 
-- Nơi chạy thật chưa chốt. Tạm coi là một máy chủ, một tiến trình.
+- Quán chạy thật dùng gói trả phí nào thì chưa chốt. Bản thử chạy gói miễn phí, xem [foundation/design.md](design.md).
 - PIN đặt trong cấu hình lúc cài. Đổi PIN là đổi cấu hình, chưa có màn hình đổi PIN.
