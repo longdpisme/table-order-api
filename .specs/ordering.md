@@ -1,8 +1,62 @@
-# Design
+# Table ordering
 
-## Approach
+## Requirements
 
-### Data
+### In scope
+
+- Admin nhập PIN để thêm, sửa, xóa danh mục và món. Món có tên, giá (VND, số nguyên), danh mục, mô tả và một ảnh. Mô tả và ảnh không bắt buộc.
+- Admin thêm, đổi tên, xóa bàn. Mỗi bàn có một mã QR riêng. Admin tạo lại được mã, mã cũ hết hiệu lực.
+- Admin và nhân viên đánh dấu món "hết" hoặc "còn".
+- Khách mở link trong mã QR, xem menu và gọi món, không cần PIN.
+- Cả bàn dùng chung một giỏ. Mỗi món trong giỏ có số lượng từ 1 đến 20 và ghi chú tối đa 200 ký tự.
+- Khách gửi giỏ thành một lượt gọi, và gọi thêm được nhiều lượt.
+- Lượt đầu của bàn chờ nhân viên nhận hoặc từ chối. Sau khi có một lượt được nhận, các lượt sau vào thẳng.
+- Món trong lượt đã nhận đi qua: chờ, đang làm, đã ra. Nhân viên hủy được món đang chờ.
+- Nhân viên và admin xem order của từng bàn, kèm tổng tiền tạm tính.
+- Nhân viên đóng bàn khi khách về. Bàn trống lại cho khách mới, order cũ vẫn được lưu.
+
+### Out of scope
+
+- Thanh toán và VietQR, thuộc tính năng `payment`.
+- Khách tự hủy hoặc sửa món đã gửi.
+- Gộp bàn, chuyển bàn.
+- Biết ai trong bàn đã chọn món nào.
+
+### Acceptance criteria
+
+#### Menu and tables
+
+- [ ] Khi gọi API quản lý mà thiếu PIN hoặc PIN sai, thì bị từ chối và dữ liệu không đổi.
+- [ ] Khi dùng PIN nhân viên để sửa menu hoặc bàn, thì bị từ chối. Đánh dấu món hết hoặc còn thì được.
+- [ ] Khi nhập sai PIN 5 lần liên tiếp từ một địa chỉ, thì địa chỉ đó bị khóa nhập PIN 1 phút.
+- [ ] Khi admin tạo lại mã QR của bàn, thì link cũ báo không hợp lệ và link mới mở đúng bàn.
+- [ ] Khi admin xóa bàn đang có khách, thì bị từ chối.
+
+#### Ordering
+
+- [ ] Khi hai điện thoại cùng mở mã của một bàn, thì món thêm từ máy này có trong giỏ của máy kia.
+- [ ] Khi số lượng ngoài khoảng 1 đến 20, hoặc ghi chú quá 200 ký tự, thì bị từ chối.
+- [ ] Khi gửi giỏ trống, thì bị từ chối.
+- [ ] Khi gửi giỏ có món đã hết, thì không tạo lượt gọi, và báo tên món đã hết.
+- [ ] Khi hai người bấm gửi cùng lúc, thì chỉ có một lượt gọi được tạo.
+- [ ] Khi giỏ được gửi, thì giỏ trống lại và giá của từng món được giữ theo lúc gửi, dù sau đó menu đổi giá.
+- [ ] Khi bàn chưa có lượt nào được nhận, thì lượt mới ở trạng thái chờ nhân viên nhận.
+- [ ] Khi bàn đã có một lượt được nhận, thì lượt mới được nhận ngay.
+- [ ] Khi nhân viên từ chối lượt đầu, thì lượt đó không tính tiền và lượt kế tiếp vẫn phải chờ nhận.
+
+#### Serving
+
+- [ ] Khi nhân viên đổi trạng thái món, thì chỉ đi theo thứ tự chờ, đang làm, đã ra.
+- [ ] Khi nhân viên hủy món đang chờ, thì món đó không còn trong tổng tiền. Món đang làm hoặc đã ra thì không hủy được.
+- [ ] Khi giỏ, lượt gọi hoặc trạng thái của bàn đổi, thì các máy đang xem bàn đó nhận được trong 3 giây.
+- [ ] Khi nhân viên đóng bàn, thì khách quét lại mã thấy bàn trống, và lượt gọi đầu tiên lại phải chờ nhận.
+- [ ] Khi đóng bàn còn món chưa ra, thì bị từ chối, trừ khi nhân viên xác nhận vẫn đóng.
+
+## Design
+
+### Approach
+
+#### Data
 
 ```mermaid
 erDiagram
@@ -54,7 +108,7 @@ erDiagram
 - Xóa bàn và món chỉ đánh dấu `deleted_at`, để order cũ còn đọc được. Danh mục còn món thì không xóa được.
 - Tổng tiền tạm tính không lưu. Nó là tổng `price * quantity` của món chưa hủy trong các lượt đã nhận.
 
-### States
+#### States
 
 Lượt gọi:
 
@@ -78,14 +132,14 @@ stateDiagram-v2
 
 Mỗi lần đổi ghi kèm điều kiện trạng thái cũ. Hai nhân viên bấm cùng lúc thì người sau nhận lỗi `wrong_status`.
 
-### Access
+#### Access
 
 - Mã QR chứa `<WEB_ORIGIN>/t#<token>`. Token bàn là 128 bit ngẫu nhiên. Tạo lại mã là thay token.
 - Nhập đúng PIN thì nhận token ký, có vai trò `staff` hoặc `admin`, hạn 12 giờ. Khóa ký ghép từ `TOKEN_SECRET` và PIN, nên đổi PIN thì token cũ hết hiệu lực.
 - Mọi token đi trong header `Authorization`, không nằm trong URL và không ghi vào log.
 - Sai PIN 5 lần liên tiếp thì địa chỉ IP bị khóa nhập PIN 1 phút. Các máy chung wifi của quán có chung một IP, nên bị khóa cùng nhau. Token đã cấp vẫn dùng được.
 
-### Endpoints
+#### Endpoints
 
 | Ai | Endpoint | Việc |
 | --- | --- | --- |
@@ -106,7 +160,7 @@ Mỗi lần đổi ghi kèm điều kiện trạng thái cũ. Hai nhân viên b�
 
 Admin gọi được mọi endpoint của nhân viên. Khi đóng, bàn được tính là còn món chưa ra khi có lượt `waiting`, hoặc món `pending` hay `cooking`. Đóng bằng `force` thì các lượt và món đó giữ nguyên trạng thái trong order cũ.
 
-### Sending the cart
+#### Sending the cart
 
 ```mermaid
 sequenceDiagram
@@ -124,14 +178,14 @@ sequenceDiagram
 
 Mỗi lần giỏ đổi thì `cart_version` tăng 1. Nhờ vậy khách chỉ gửi đúng giỏ đang thấy, và bấm lại sau khi mất mạng không tạo lượt thứ hai.
 
-### Live updates
+#### Live updates
 
 - Tin đầu tiên máy khách gửi là token. Sau 5 giây chưa có token hợp lệ thì server đóng kết nối.
 - Server gửi ngay toàn bộ trạng thái, rồi gửi lại toàn bộ sau mỗi thay đổi. Máy khách mất mạng chỉ cần nối lại, không phải ghép tin bị sót.
 - Khách nhận dữ liệu của bàn mình. Nhân viên nhận mọi bàn.
 - Token bị thay hoặc hết hạn thì server đóng kết nối với mã riêng.
 
-### Errors
+#### Errors
 
 Lỗi có dạng `{ "error": { "code": "...", ... } }`. Web chọn câu hiển thị theo `code`.
 
@@ -146,11 +200,11 @@ Lỗi có dạng `{ "error": { "code": "...", ... } }`. Web chọn câu hiển t
 
 Món bị xóa khỏi menu khi đang nằm trong giỏ được báo như món đã hết.
 
-### Tests
+#### Tests
 
-Test gọi API qua HTTP và WebSocket thật, với file SQLite tạm và đồng hồ giả. Mỗi tiêu chí trong [ordering/requirements.md](requirements.md) có ít nhất một test.
+Test gọi API qua HTTP và WebSocket thật, với file SQLite tạm và đồng hồ giả. Mỗi tiêu chí trong [ordering.md#requirements](ordering.md#requirements) có ít nhất một test.
 
-## Decisions
+### Decisions
 
 - **Ảnh món lưu trong database.** Why: gói miễn phí của Render không giữ file trên ổ đĩa, và một quán chỉ có vài trăm ảnh nhỏ. Rejected: dịch vụ lưu file như S3 hoặc R2, vì thêm một tài khoản phải quản lý.
 - **Gửi lại toàn bộ trạng thái sau mỗi thay đổi.** Why: không có lỗi lệch dữ liệu giữa các máy, mà dữ liệu của một quán nhỏ. Rejected: chỉ gửi phần thay đổi, vì phải xử lý tin sót và tin sai thứ tự.

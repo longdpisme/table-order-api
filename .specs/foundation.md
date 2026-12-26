@@ -1,6 +1,42 @@
-# Design
+# Foundation
 
-## Approach
+## Requirements
+
+Hệ thống gọi món tại bàn cho một quán ăn. Khách quét mã QR trên bàn, tự chọn món và gọi. Quán không phải ghi order bằng tay.
+
+Repo này là server và API, giữ dữ liệu và mọi luật nghiệp vụ. Giao diện nằm ở [table-order-web](https://github.com/longdpisme/table-order-web).
+
+### In scope
+
+- `ordering`: menu, mã QR của bàn, gọi món, xem order từng bàn. Làm trước.
+- `payment`: tính tiền và tạo VietQR có sẵn số tiền và số bàn. Nhân viên xác nhận đã nhận tiền. Làm sau.
+
+### Out of scope
+
+- Nhiều quán hoặc nhiều chi nhánh trong một bản cài.
+- Tài khoản người dùng.
+- Tự xác nhận tiền về qua dịch vụ ngoài.
+- Topping, giảm giá, in bếp, đặt bàn trước, báo cáo doanh thu.
+
+### Constraints
+
+- Khách không đăng nhập và không nhập thông tin cá nhân.
+- Nhân viên dùng chung một mã PIN, admin dùng một mã PIN khác.
+- Luật nghiệp vụ chỉ nằm ở API. Web không tự quyết định giá, trạng thái hay quyền.
+
+### Acceptance criteria
+
+- [ ] Clone mới chạy được bằng các lệnh ghi trong [AGENTS.md](../AGENTS.md).
+- [ ] GitHub chạy lint, type check, test và build trên mọi PR.
+
+### Open questions
+
+- Quán chạy thật dùng gói trả phí nào thì chưa chốt. Bản thử chạy gói miễn phí, xem [foundation.md#design](foundation.md#design).
+- PIN đặt trong cấu hình lúc cài. Đổi PIN là đổi cấu hình, chưa có màn hình đổi PIN.
+
+## Design
+
+### Approach
 
 ```mermaid
 flowchart LR
@@ -30,7 +66,7 @@ Biến môi trường, server không chạy nếu thiếu hoặc sai:
 | `WEB_ORIGIN` | Địa chỉ của web, để cho phép CORS và WebSocket |
 | `DATABASE_URL`, `DATABASE_AUTH_TOKEN` | Turso. Không đặt thì dùng file SQLite trên máy |
 
-## Decisions
+### Decisions
 
 - **TypeScript, Node 24, Fastify.** Why: cùng ngôn ngữ với web, cùng stack với strangr nên quen tay. Rejected: Go hoặc Java, vì thêm một ngôn ngữ mà quán nhỏ không cần tốc độ đó.
 - **SQLite qua `@libsql/client`.** Why: chạy trên máy và test dùng một file, chạy thật dùng Turso, không đổi code. Rejected: PostgreSQL, vì thêm một dịch vụ khi chỉ có một tiến trình.
