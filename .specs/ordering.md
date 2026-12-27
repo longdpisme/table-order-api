@@ -1,19 +1,19 @@
 # Table ordering
 
-## Requirements
+## Goals
 
 ### In scope
 
-- Admin nhập PIN để thêm, sửa, xóa danh mục và món. Món có tên, giá (VND, số nguyên), danh mục, mô tả và một ảnh. Mô tả và ảnh không bắt buộc.
-- Admin thêm, đổi tên, xóa bàn. Mỗi bàn có một mã QR riêng. Admin tạo lại được mã, mã cũ hết hiệu lực.
+- Admin nhập PIN để thêm, sửa, xóa danh mục và món. Món có tên, giá (VND, số nguyên), danh mục, mô tả và một ảnh. Mô tả, ảnh: không bắt buộc.
+- Admin thêm, đổi tên, xóa bàn. Mỗi bàn một mã QR. Admin tạo lại mã thì mã cũ hết hiệu lực.
 - Admin và nhân viên đánh dấu món "hết" hoặc "còn".
 - Khách mở link trong mã QR, xem menu và gọi món, không cần PIN.
-- Cả bàn dùng chung một giỏ. Mỗi món trong giỏ có số lượng từ 1 đến 20 và ghi chú tối đa 200 ký tự.
-- Khách gửi giỏ thành một lượt gọi, và gọi thêm được nhiều lượt.
+- Cả bàn chung một giỏ. Mỗi món: số lượng 1 đến 20, ghi chú tối đa 200 ký tự.
+- Khách gửi giỏ thành một lượt gọi. Gọi được nhiều lượt.
 - Lượt đầu của bàn chờ nhân viên nhận hoặc từ chối. Sau khi có một lượt được nhận, các lượt sau vào thẳng.
 - Món trong lượt đã nhận đi qua: chờ, đang làm, đã ra. Nhân viên hủy được món đang chờ.
 - Nhân viên và admin xem order của từng bàn, kèm tổng tiền tạm tính.
-- Nhân viên đóng bàn khi khách về. Bàn trống lại cho khách mới, order cũ vẫn được lưu.
+- Nhân viên đóng bàn khi khách về. Bàn trống cho khách mới, order cũ vẫn lưu.
 
 ### Out of scope
 
@@ -52,7 +52,7 @@
 - [x] Khi nhân viên đóng bàn, thì khách quét lại mã thấy bàn trống, và lượt gọi đầu tiên lại phải chờ nhận.
 - [x] Khi đóng bàn còn món chưa ra, thì bị từ chối, trừ khi nhân viên xác nhận vẫn đóng.
 
-## Design
+## Solution
 
 ### Approach
 
@@ -102,13 +102,13 @@ erDiagram
   }
 ```
 
-- `visit` là một lượt khách ngồi bàn. Mỗi bàn có tối đa một `visit` đang mở, database chặn bằng unique index.
-- Quét mã chưa mở `visit`. Thêm món đầu tiên vào giỏ mới mở. Bàn "đang có khách" là bàn có `visit` đang mở.
+- `visit`: một lượt khách ngồi bàn. Mỗi bàn tối đa một `visit` đang mở, chặn bằng unique index.
+- Quét mã chưa mở `visit`. Thêm món đầu tiên vào giỏ mới mở. Bàn "đang có khách": có `visit` đang mở.
 - `round_item` chép tên và giá lúc gửi, nên menu đổi sau đó không ảnh hưởng.
-- Xóa bàn và món chỉ đánh dấu `deleted_at`, để order cũ còn đọc được. Danh mục còn món thì không xóa được.
-- Thêm món đã có trong giỏ với cùng ghi chú thì cộng dồn số lượng, tối đa vẫn là 20.
-- Ảnh không món nào dùng bị xóa sau một ngày, khi có người tải ảnh mới.
-- Tổng tiền tạm tính không lưu. Nó là tổng `price * quantity` của món chưa hủy trong các lượt đã nhận.
+- Xóa bàn, món: chỉ đánh dấu `deleted_at`, để order cũ còn đọc được. Danh mục còn món thì không xóa được.
+- Thêm món đã có trong giỏ, cùng ghi chú: cộng dồn số lượng, tối đa vẫn 20.
+- Ảnh không món nào dùng: xóa sau một ngày, khi có người tải ảnh mới.
+- Tổng tiền tạm tính không lưu. Bằng tổng `price * quantity` của món chưa hủy trong các lượt đã nhận.
 
 #### States
 
@@ -132,14 +132,14 @@ stateDiagram-v2
   pending --> cancelled
 ```
 
-Mỗi lần đổi ghi kèm điều kiện trạng thái cũ. Hai nhân viên bấm cùng lúc thì người sau nhận lỗi `wrong_status`.
+Mỗi lần đổi kèm điều kiện trạng thái cũ. Hai nhân viên bấm cùng lúc: người sau nhận lỗi `wrong_status`.
 
 #### Access
 
 - Mã QR chứa `<WEB_ORIGIN>/t#<token>`. Token bàn là 128 bit ngẫu nhiên. Tạo lại mã là thay token.
-- Nhập đúng PIN thì nhận token ký, có vai trò `staff` hoặc `admin`, hạn 12 giờ. Khóa ký ghép từ `TOKEN_SECRET` và PIN, nên đổi PIN thì token cũ hết hiệu lực.
-- Mọi token đi trong header `Authorization`, không nằm trong URL và không ghi vào log.
-- Sai PIN 5 lần liên tiếp thì địa chỉ IP bị khóa nhập PIN 1 phút. Các máy chung wifi của quán có chung một IP, nên bị khóa cùng nhau. Token đã cấp vẫn dùng được.
+- Đúng PIN: nhận token ký, vai trò `staff` hoặc `admin`, hạn 12 giờ. Khóa ký ghép từ `TOKEN_SECRET` và PIN, nên đổi PIN thì token cũ hết hiệu lực.
+- Khi gọi HTTP, token đi trong header `Authorization`. Không nằm trong URL gửi tới server, không ghi vào log.
+- Sai PIN 5 lần liên tiếp: IP bị khóa nhập PIN 1 phút. Máy chung wifi của quán chung IP, nên bị khóa cùng nhau. Token đã cấp vẫn dùng được.
 
 #### Endpoints
 
@@ -161,7 +161,9 @@ Mỗi lần đổi ghi kèm điều kiện trạng thái cũ. Hai nhân viên b�
 | Admin | `POST /admin/tables/:id/token` | Tạo lại mã QR |
 | Tất cả | `GET /live` | WebSocket |
 
-Admin gọi được mọi endpoint của nhân viên. Khi đóng, bàn được tính là còn món chưa ra khi có lượt `waiting`, hoặc món `pending` hay `cooking`. Đóng bằng `force` thì các lượt và món đó giữ nguyên trạng thái trong order cũ.
+- Admin gọi được mọi endpoint của nhân viên.
+- Bàn còn món chưa ra: có lượt `waiting`, hoặc món `pending` hay `cooking`.
+- Đóng bằng `force`: lượt và món đó giữ nguyên trạng thái trong order cũ.
 
 #### Sending the cart
 
@@ -179,16 +181,16 @@ sequenceDiagram
   S-->>B: WebSocket: giỏ trống, lượt mới
 ```
 
-Mỗi lần giỏ đổi thì `cart_version` tăng 1. Nhờ vậy khách chỉ gửi đúng giỏ đang thấy, và bấm lại sau khi mất mạng không tạo lượt thứ hai.
+Giỏ đổi thì `cart_version` tăng 1. Khách chỉ gửi đúng giỏ đang thấy. Bấm lại sau khi mất mạng không tạo lượt thứ hai.
 
 #### Live updates
 
-- Tin đầu tiên máy khách gửi là token. Sau 5 giây chưa có token hợp lệ thì server đóng kết nối.
-- Server gửi ngay toàn bộ trạng thái, rồi gửi lại toàn bộ sau mỗi thay đổi. Máy khách mất mạng chỉ cần nối lại, không phải ghép tin bị sót.
-- Khách nhận dữ liệu của bàn mình. Nhân viên nhận mọi bàn.
-- Token bị thay hoặc hết hạn thì server đóng kết nối với mã riêng.
-- Server trả lời mỗi lần ping. Máy khách không nhận được thì tự nối lại, để màn hình nhân viên không đứng im mà không ai biết.
-- Máy khách im lặng quá 75 giây thì server bỏ kết nối.
+- Tin đầu tiên của máy khách là token. Sau 5 giây chưa có token hợp lệ: server đóng kết nối.
+- Server gửi ngay toàn bộ trạng thái, gửi lại toàn bộ sau mỗi thay đổi. Mất mạng chỉ cần nối lại, khỏi ghép tin bị sót.
+- Khách nhận bàn mình. Nhân viên nhận mọi bàn.
+- Token bị thay hoặc hết hạn: server đóng kết nối với mã riêng.
+- Server trả lời mỗi lần ping. Không có trả lời: máy khách tự nối lại, để màn hình nhân viên không đứng im mà không ai biết.
+- Máy khách im lặng quá 75 giây: server bỏ kết nối.
 
 #### Errors
 
@@ -204,15 +206,15 @@ Lỗi có dạng `{ "error": { "code": "...", ... } }`. Web chọn câu hiển t
 | 429 | `pin_locked` kèm số giây còn lại |
 | 500 | `internal` |
 
-Món bị xóa khỏi menu khi đang nằm trong giỏ được báo như món đã hết.
+Món bị xóa khỏi menu khi đang trong giỏ: báo như món đã hết.
 
 #### Tests
 
-Test gọi API qua HTTP và WebSocket thật, với file SQLite tạm và đồng hồ giả. Mỗi tiêu chí trong [ordering.md#requirements](ordering.md#requirements) có ít nhất một test.
+Test gọi API qua HTTP và WebSocket thật, file SQLite tạm, đồng hồ giả. Mỗi tiêu chí trong [Goals](#goals) có ít nhất một test.
 
 ### Decisions
 
-- **Ảnh món lưu trong database.** Why: gói miễn phí của Render không giữ file trên ổ đĩa, và một quán chỉ có vài trăm ảnh nhỏ. Rejected: dịch vụ lưu file như S3 hoặc R2, vì thêm một tài khoản phải quản lý.
-- **Gửi lại toàn bộ trạng thái sau mỗi thay đổi.** Why: không có lỗi lệch dữ liệu giữa các máy, mà dữ liệu của một quán nhỏ. Rejected: chỉ gửi phần thay đổi, vì phải xử lý tin sót và tin sai thứ tự.
-- **Token ký, không lưu phiên đăng nhập.** Why: không cần bảng phiên, và nhân viên không phải nhập lại PIN khi server khởi động lại. Đổi lại, muốn thu hồi quyền của một máy thì phải đổi PIN. Rejected: lưu phiên trong database, vì chưa cần thu hồi từng máy.
-- **Không chặn được người đã có mã QR đặt món khi bàn đang phục vụ.** Why: các lượt sau vào thẳng theo yêu cầu. Nhân viên hủy món đang chờ, và admin tạo lại mã nếu bị phá. Rejected: kiểm tra vị trí hoặc wifi của khách, vì khách phải cấp quyền hoặc đổi mạng.
+- **Ảnh món lưu trong database.** Why: gói miễn phí của Render không giữ file trên ổ đĩa, một quán chỉ vài trăm ảnh nhỏ. Rejected: S3, R2, vì thêm một tài khoản phải quản lý.
+- **Gửi lại toàn bộ trạng thái sau mỗi thay đổi.** Why: các máy không lệch dữ liệu, dữ liệu một quán lại nhỏ. Rejected: chỉ gửi phần thay đổi, vì phải xử lý tin sót, tin sai thứ tự.
+- **Token ký, không lưu phiên đăng nhập.** Why: khỏi bảng phiên, server khởi động lại không bắt nhập lại PIN. Đổi lại: thu hồi quyền của một máy phải đổi PIN. Rejected: lưu phiên trong database, vì chưa cần thu hồi từng máy.
+- **Không chặn được người đã có mã QR đặt món khi bàn đang phục vụ.** Why: các lượt sau vào thẳng, theo [Goals](#goals). Bị phá: nhân viên hủy món đang chờ, admin tạo lại mã. Rejected: kiểm tra vị trí hoặc wifi của khách, vì khách phải cấp quyền hoặc đổi mạng.
